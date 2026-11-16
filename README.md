@@ -38,3 +38,20 @@ Las rutas de la API usan el prefijo `/api/v1`. `GET /health` y las rutas de regi
 | `presentation` | Rutas Express, controladores y middleware de autenticación, roles y registro de solicitudes |
 
 MongoDB guarda usuarios y tipos de cambio. MySQL guarda categorías, transacciones, presupuestos y auditorías.
+
+
+## Cómo se conectan las partes del proyecto
+
+Puedes seguir el ejemplo de registrar un gasto en este orden:
+
+1. **Express y rutas.** En `src/app.js`, Express conecta el prefijo `/api/v1/transactions` con `transaction.routes.js`. Ahí se define qué pasa cuando llega una solicitud `POST`.
+2. **Middleware.** Antes de registrar el gasto, `auth.middleware.js` valida el token del inicio de sesión. La API usa el usuario del token para asociar el gasto a su cuenta.
+3. **Controlador y caso de uso.** `transaction.controller.js` recibe la solicitud y llama a `transaction.service.js`. El servicio verifica la categoría, calcula el importe convertido y pide al repositorio que guarde la transacción.
+4. **Persistencia.** El repositorio de transacciones guarda el gasto en MySQL. El repositorio de monedas consulta en MongoDB el tipo de cambio que usa el servicio.
+5. **Documentación.** En Swagger puedes enviar esa misma solicitud y ver la respuesta. También puedes probar el permiso de administrador intentando guardar un tipo de cambio con una cuenta común. La API debe devolver HTTP 403.
+
+La estructura de cuatro capas corresponde a Clean Architecture en la consigna. El dominio contiene las entidades, la aplicación contiene los casos de uso, la presentación atiende las solicitudes HTTP y la infraestructura conecta las bases de datos y las bibliotecas externas.
+
+### Ejemplo para comprobar el resultado
+
+Si el presupuesto de Alimentación es de 100 Bs y registras un gasto de 40 Bs en esa categoría para el mismo mes, `GET /budgets` debería mostrar 40 Bs gastados y 60 Bs disponibles. Usa la fecha de hoy para el gasto y el mes correspondiente al crear el presupuesto.
