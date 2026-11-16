@@ -1,5 +1,7 @@
 # Proyecto final completo
 
+**Presentado por Alvaro Troche Gutierrez**
+
 Proyecto del Módulo III de Programación Backend Moderna. La API permite gestionar ingresos, egresos y presupuestos, registrar tipos de cambio por fecha y consultar reportes y auditorías.
 
 La rama `parte-1` contiene el primer entregable con Express y la ruta de estado. La rama `main` contiene el proyecto completo. El código de partida es el [gestor de gastos de las clases](https://github.com/loquendo2309/manager-expense-api). Esta versión aplica permisos de administrador a los tipos de cambio compartidos y valida la propiedad de categorías y transacciones.
