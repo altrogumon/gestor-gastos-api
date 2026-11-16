@@ -1,4 +1,4 @@
-# Gestor de gastos API
+# Proyecto final completo
 
 Proyecto del Módulo III de Programación Backend Moderna. La API permite gestionar ingresos, egresos y presupuestos, registrar tipos de cambio por fecha y consultar reportes y auditorías.
 
