@@ -1,0 +1,12 @@
+{
+  "name": "gestor-gastos-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "express": "^4.22.3" }
+}
