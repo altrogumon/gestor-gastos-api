@@ -2,7 +2,8 @@ import TransactionEntity from "../../domain/entities/transaction.entity.js";
 import AuditEntity from "../../domain/entities/audit.entity.js";
 
 export default class TransactionService {
-    constructor(transactionRepository, currencyRepository, categoryRepository, budgetRepository = null, auditRepository = null) {
+    constructor(transactionRepository, currencyRepository, categoryRepository, budgetRepository = null, auditRepository = null, walletRepository = null) {
+        this.walletRepository = walletRepository;
         this.transactionRepository = transactionRepository;
         this.currencyRepository = currencyRepository;
         this.categoryRepository = categoryRepository;
@@ -10,7 +11,38 @@ export default class TransactionService {
         this.auditRepository = auditRepository;
     }
 
+    async validateWallet(walletId, userId) {
+        if (walletId === null) return;
+        if (!Number.isSafeInteger(walletId) || walletId <= 0) {
+            throw new Error("walletId debe ser un entero positivo o null");
+        }
+        const wallet = await this.walletRepository?.findById(walletId);
+        if (!wallet || wallet.userId !== userId) {
+            throw new Error("Billetera no encontrada para este usuario");
+        }
+    }
+
+    validatePrivacy(isPrivate) {
+        if (typeof isPrivate !== "boolean") {
+            throw new Error("isPrivate debe ser true o false");
+        }
+    }
+
+    async getPublicReceipt(id) {
+        const transaction = await this.transactionRepository.findById(id);
+        if (!transaction) {
+            throw Object.assign(new Error("Transacción no encontrada"), { status: 404 });
+        }
+        if (transaction.isPrivate !== false && transaction.isPrivate !== 0) {
+            throw Object.assign(new Error("El comprobante es privado"), { status: 403 });
+        }
+        const { type, amount, currency, description, date, convertedAmount } = transaction;
+        return { id: transaction.id, type, amount, currency, description, date, convertedAmount };
+    }
+
     async createTransaction(data) {
+        await this.validateWallet(data.walletId ?? null, data.userId);
+        this.validatePrivacy(data.isPrivate === undefined ? true : data.isPrivate);
         if (!data.type || !data.amount || !data.categoryId || !data.userId) {
             throw new Error("Type, amount, categoryId and userId are required");
         }
@@ -98,6 +130,10 @@ export default class TransactionService {
             throw new Error("Unauthorized: You can only update your own transactions");
         }
 
+        const walletId = data.walletId === undefined ? (existing.walletId ?? null) : data.walletId;
+        const isPrivate = data.isPrivate === undefined ? (existing.isPrivate ?? true) : data.isPrivate;
+        await this.validateWallet(walletId, userId);
+        this.validatePrivacy(isPrivate);
         const txDate = data.date || existing.date;
         const currencyCode = (data.currency || existing.currency).toUpperCase();
         const amount = data.amount !== undefined ? Number(data.amount) : Number(existing.amount);
@@ -121,6 +157,8 @@ export default class TransactionService {
         }
 
         const updatedPayload = {
+            walletId,
+            isPrivate,
             type,
             categoryId,
             description: data.description ?? existing.description,

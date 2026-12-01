@@ -1,7 +1,10 @@
 import { DataTypes, Op, fn, col } from "sequelize";
 import sequelize from "./connection.js";
+import { WalletModel } from "./wallet.mysql.repository.js";
 
 export const TransactionModel = sequelize.define("Transaction", {
+    walletId: { type: DataTypes.INTEGER, allowNull: true, references: { model: WalletModel, key: "id" }, onDelete: "SET NULL", onUpdate: "CASCADE" },
+    isPrivate: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
     type: { type: DataTypes.ENUM("INCOME", "EXPENSE"), allowNull: false },
     amount: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
     currency: { type: DataTypes.STRING(3), allowNull: false, defaultValue: "BOB" },
@@ -28,7 +31,9 @@ export default class TransactionMySQLRepository {
             description: txEntity.description,
             date: txEntity.date,
             categoryId: txEntity.categoryId,
-            userId: txEntity.userId
+            userId: txEntity.userId,
+            walletId: txEntity.walletId,
+            isPrivate: txEntity.isPrivate
         });
         return tx.toJSON();
     }

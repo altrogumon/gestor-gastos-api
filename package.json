@@ -4,7 +4,8 @@
   "description": "API del proyecto del Módulo III de Programación Backend Moderna",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "test": "node --test"
   },
   "keywords": [],
   "type": "module",

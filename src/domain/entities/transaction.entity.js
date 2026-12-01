@@ -11,7 +11,9 @@ export default class TransactionEntity {
         description,
         date,
         categoryId,
-        userId
+        userId,
+        walletId = null,
+        isPrivate = true
     }) {
         this.id = id;
         this.type = type;
@@ -27,5 +29,7 @@ export default class TransactionEntity {
         this.date = date || new Date().toISOString().split("T")[0];
         this.categoryId = categoryId;
         this.userId = userId;
+        this.walletId = walletId;
+        this.isPrivate = isPrivate;
     }
 }

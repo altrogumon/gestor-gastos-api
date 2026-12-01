@@ -3,6 +3,12 @@ export default class TransactionController {
         this.transactionService = transactionService;
     }
 
+    getPublicReceipt = async (req, res) => {
+        const receipt = await this.transactionService.getPublicReceipt(req.params.id);
+        res.set("Cache-Control", "no-store");
+        res.json(receipt);
+    };
+
     createTransaction = async (req, res) => {
         const data = { ...req.body, userId: req.user.id };
         try {

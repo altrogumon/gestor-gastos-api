@@ -8,6 +8,8 @@ import BudgetMySQLRepository from "../../infrastructure/database/mysql/budget.my
 import AuditMySQLRepository from "../../infrastructure/database/mysql/audit.mysql.repository.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 
+import WalletMySQLRepository from "../../infrastructure/database/mysql/wallet.mysql.repository.js";
+
 // Inyección de dependencias
 const transactionRepository = new TransactionMySQLRepository();
 const currencyRepository = new CurrencyMongoRepository();
@@ -20,11 +22,35 @@ const transactionService = new TransactionService(
     currencyRepository,
     categoryRepository,
     budgetRepository,
-    auditRepository
+    auditRepository,
+    new WalletMySQLRepository()
 );
 const transactionController = new TransactionController(transactionService);
 
 const router = Router();
+
+/**
+ * @swagger
+ * /transactions/{id}/public:
+ *   get:
+ *     summary: Consultar un comprobante público sin JWT
+ *     tags: [Transactions]
+ *     security: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Comprobante compartido
+ *       403:
+ *         description: El comprobante es privado
+ *       404:
+ *         description: Transacción inexistente
+ */
+router.get("/:id/public", transactionController.getPublicReceipt);
 
 /**
  * @swagger
@@ -46,6 +72,14 @@ const router = Router();
  *                 type: string
  *                 enum: [INCOME, EXPENSE]
  *                 example: "EXPENSE"
+ *               walletId:
+ *                 type: integer
+ *                 nullable: true
+ *                 description: Billetera propia opcional. null elimina la asociación.
+ *               isPrivate:
+ *                 type: boolean
+ *                 default: true
+ *                 description: false permite compartir el comprobante sin token.
  *               amount:
  *                 type: number
  *                 example: 100
@@ -101,6 +135,14 @@ router.get("/", authMiddleware, transactionController.getTransactionsByUserId);
  *           schema:
  *             type: object
  *             properties:
+ *               walletId:
+ *                 type: integer
+ *                 nullable: true
+ *                 description: Billetera propia opcional. null elimina la asociación.
+ *               isPrivate:
+ *                 type: boolean
+ *                 default: true
+ *                 description: false permite compartir el comprobante sin token.
  *               amount:
  *                 type: number
  *               currency:

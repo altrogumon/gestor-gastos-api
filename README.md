@@ -1,10 +1,10 @@
-# Proyecto final completo
+# Proyecto final Taller de billeteras
 
 **Presentado por Alvaro Troche Gutierrez**
 
 Proyecto del Módulo III de Programación Backend Moderna. La API permite gestionar ingresos, egresos y presupuestos, registrar tipos de cambio por fecha y consultar reportes y auditorías.
 
-La rama `parte-1` contiene el primer entregable con Express y la ruta de estado. La rama `main` contiene el proyecto completo. El código de partida es el [gestor de gastos de las clases](https://github.com/loquendo2309/manager-expense-api). Esta versión aplica permisos de administrador a los tipos de cambio compartidos y valida la propiedad de categorías y transacciones.
+La rama `parte-1` contiene el primer entregable con Express y la ruta de estado. La rama `main` contiene el proyecto completo con el taller de billeteras. La rama `proyecto-final-anterior` conserva la entrega anterior. El código de partida es el [gestor de gastos de las clases](https://github.com/loquendo2309/manager-expense-api). Esta versión aplica permisos de administrador a los tipos de cambio compartidos y valida la propiedad de categorías y transacciones.
 
 ## Instalación
 
@@ -39,7 +39,7 @@ Las rutas de la API usan el prefijo `/api/v1`. `GET /health` y las rutas de regi
 | `infrastructure` | Repositorios MongoDB y MySQL, bcrypt, JWT y configuración de Swagger |
 | `presentation` | Rutas Express, controladores y middleware de autenticación, roles y registro de solicitudes |
 
-MongoDB guarda usuarios y tipos de cambio. MySQL guarda categorías, transacciones, presupuestos y auditorías.
+MongoDB guarda usuarios y tipos de cambio. MySQL guarda billeteras, categorías, transacciones, presupuestos y auditorías.
 
 
 ## Cómo se conectan las partes del proyecto
@@ -57,3 +57,7 @@ La estructura de cuatro capas corresponde a Clean Architecture en la consigna. E
 ### Ejemplo para comprobar el resultado
 
 Si el presupuesto de Alimentación es de 100 Bs y registras un gasto de 40 Bs en esa categoría para el mismo mes, `GET /budgets` debería mostrar 40 Bs gastados y 60 Bs disponibles. Usa la fecha de hoy para el gasto y el mes correspondiente al crear el presupuesto.
+
+## Taller de billeteras
+
+Consulta [GUIA-TALLER.md](GUIA-TALLER.md) para ver los cuatro ejercicios y probarlos paso a paso. La API agrega POST y GET /wallets, DELETE /wallets/{id}, walletId opcional y GET /transactions/{id}/public. Los comprobantes son privados por defecto. Para compartir uno guarda isPrivate en false.
