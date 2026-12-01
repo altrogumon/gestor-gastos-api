@@ -1,33 +1,36 @@
-# Guía del taller de billeteras
+# Presentación del taller de billeteras
 
 Presentado por Alvaro Troche Gutierrez
 
-Este taller amplía el gestor de gastos del Módulo III. Se mantiene el servidor Express y se agregan billeteras, la asociación opcional con transacciones y el comprobante público. El permiso de administrador para tipos de cambio ya estaba aplicado y se verifica nuevamente.
+En este trabajo presento la continuación del gestor de gastos del Módulo III. A partir del proyecto trabajado en clase, incorporé las billeteras, su relación con las transacciones y la consulta de comprobantes mediante un enlace público. También mantuve el permiso de administrador para registrar los tipos de cambio.
 
-## Preparar el proyecto
+## Preparación del proyecto
 
-Usa Node.js 22.12 o superior, MySQL y MongoDB. Ejecuta npm ci, copia envexample a .env y configura tus conexiones y JWT_SECRET como se explica en README.md. Después ejecuta npm start.
+Para ejecutar el proyecto utilizo Node.js 22.12 o superior, MySQL y MongoDB. Primero instalo las dependencias con npm ci, copio envexample a un archivo .env y completo los datos de conexión y JWT_SECRET. Después inicio el servidor con npm start.
 
-Si continúas con la base de datos anterior, al arrancar se crea Wallets y se agregan walletId e isPrivate a Transactions cuando faltan. Los registros anteriores conservan sus datos, walletId queda en null e isPrivate en true. El usuario de MySQL necesita permisos CREATE y ALTER. Ejecuta una sola instancia durante esta actualización inicial.
+Si utilizo la base de datos de la entrega anterior, la aplicación crea la tabla Wallets y agrega walletId e isPrivate a Transactions cuando faltan. Para esa actualización, el usuario de MySQL necesita permisos CREATE y ALTER. El primer arranque se realiza con una sola instancia de la aplicación.
 
-## Ejercicio 1
+## Ejercicio 1 Creación de billeteras
 
-La entidad Wallet contiene el nombre y el propietario de la billetera. WalletService valida el nombre y llama al repositorio MySQL. WalletController recibe la solicitud y wallet.routes.js define las rutas protegidas con JWT.
+Agregué la entidad Wallet siguiendo la misma organización de capas utilizada en Category y Transaction. Cada billetera guarda su nombre y el usuario al que pertenece. Por ejemplo, puedo registrar una billetera llamada Efectivo o Banco Nacional.
 
-En http://localhost:3000/api-docs/ registra una cuenta, inicia sesión y coloca el token en Authorize.
+La solicitud pasa por la ruta, el controlador y el servicio, hasta llegar al repositorio que guarda los datos en MySQL. El servicio valida el nombre y las rutas requieren que el usuario haya iniciado sesión.
 
-1. Ejecuta POST /wallets con {"name":"Efectivo"}. Guarda el id que devuelve.
-2. Ejecuta GET /wallets. Debe mostrar tus billeteras.
-3. Prueba con otra cuenta. Su listado debe mostrar solamente sus propias billeteras.
-4. Ejecuta DELETE /wallets/{id} para eliminar una billetera propia. Una billetera ajena devuelve 404.
+Para mostrar el funcionamiento desde Swagger sigo este recorrido.
 
-Al eliminar una billetera, la clave foránea de MySQL deja walletId en null en sus transacciones. Los comprobantes y los importes se conservan.
+1. Abro http://localhost:3000/api-docs/, registro una cuenta e inicio sesión.
+2. Coloco el token en la opción Authorize.
+3. Creo una billetera con POST /wallets y el cuerpo {"name":"Efectivo"}.
+4. Consulto GET /wallets para obtener las billeteras de esa cuenta.
+5. Utilizo DELETE /wallets/{id} para eliminar una billetera propia.
 
-## Ejercicio 2
+Cada usuario accede a sus propias billeteras. Si intenta eliminar una billetera de otra cuenta, la API responde con 404. Al eliminar una billetera, sus transacciones se conservan y walletId queda en null.
 
-Transaction ahora admite walletId e isPrivate. walletId puede omitirse o ser null. Para asociar una billetera debe ser un entero positivo que pertenezca al usuario del token.
+## Ejercicio 2 Relación entre transacciones y billeteras
 
-Consulta GET /categories y toma el id de una categoría EXPENSE. Crea una transacción con POST /transactions, usando los identificadores reales de tu base.
+Incorporé el campo opcional walletId a Transaction para indicar desde qué billetera se realizó un gasto o se recibió un ingreso. El servicio comprueba que la billetera pertenezca al usuario que está realizando la operación.
+
+Este es un ejemplo del cuerpo que envío a POST /transactions. Antes consulto GET /categories para elegir una categoría EXPENSE y GET /wallets para obtener el identificador de mi billetera. Los identificadores del ejemplo deben reemplazarse por los que existan en la base de datos.
 
 ```json
 {
@@ -41,27 +44,44 @@ Consulta GET /categories y toma el id de una categoría EXPENSE. Crea una transa
 }
 ```
 
-Si creas una transacción omitiendo walletId, se guarda con null. Si actualizas solamente el importe con PUT /transactions/{id}, conserva su billetera y privacidad. Si envías {"walletId":null} se elimina la asociación. El servicio rechaza las billeteras de otro usuario.
+También puedo registrar una transacción omitiendo walletId. En ese caso queda sin billetera asociada. Las transacciones anteriores conservan sus datos y reciben null en ese campo.
 
-## Ejercicio 3
+Al actualizar una transacción con PUT /transactions/{id}, puedo cambiar solamente el importe y conservar su billetera y privacidad. Si envío {"walletId":null}, retiro la asociación.
 
-Abre http://localhost:3000/api/v1/transactions/ID/public en el navegador y reemplaza ID por el identificador de la transacción anterior. Debe devolver HTTP 200 con un comprobante JSON sin pedir JWT.
+## Ejercicio 3 Consulta de un comprobante público
 
-El comprobante muestra identificador, fecha, tipo, descripción, importe, moneda e importe convertido. Para volverlo privado, usa PUT /transactions/{id} con {"isPrivate":true} y tu token. Al abrir nuevamente el enlace público debe devolver 403. Un ID inexistente devuelve 404.
+Agregué GET /api/v1/transactions/{id}/public para consultar un comprobante mediante un enlace sin iniciar sesión. La respuesta muestra el identificador, la fecha, el tipo de operación, la descripción, el importe, la moneda y el importe convertido.
 
-La elección de esta entrega es crear comprobantes privados por defecto. Para compartir uno se envía explícitamente isPrivate false. La ruta usa identificadores numéricos y cualquier persona que conozca el enlace puede consultar un comprobante habilitado como público.
+Para mostrar este ejercicio utilizo una transacción con isPrivate en false y abro el siguiente enlace, reemplazando ID por su identificador.
 
-## Ejercicio 4
+```text
+http://localhost:3000/api/v1/transactions/ID/public
+```
 
-POST /currencies ejecuta authMiddleware y roleMiddleware(["admin"]). Sin token devuelve 401. Con un token de rol user devuelve 403. Con un token admin y datos válidos permite guardar o actualizar el tipo de cambio y devuelve 201.
+El resultado esperado es una respuesta 200 con los datos del comprobante. Después puedo actualizar la misma transacción con {"isPrivate":true}, utilizando mi token. Al volver a consultar el enlace público, la API debe responder con 403. Si el identificador no existe, responde con 404.
 
-Para probar admin en tu base de desarrollo, cambia el rol de tu cuenta en MongoDB como indica el README y vuelve a iniciar sesión. El registro público crea cuentas con rol user.
+En esta versión decidí que los comprobantes sean privados por defecto, incluidas las transacciones anteriores. Para compartir uno debo guardar expresamente isPrivate en false. Una vez habilitado como público, cualquier persona que conozca el enlace puede consultarlo.
 
-## Pruebas y entrega
+## Ejercicio 4 Permisos para los tipos de cambio
 
-Ejecuta npm test para comprobar la compatibilidad de la entidad, los permisos de billeteras, las actualizaciones parciales, el acceso público y las rutas HTTP. Estas pruebas usan repositorios simulados. La creación de tablas, la actualización de una base anterior y el comportamiento de la clave foránea requieren comprobarse con MySQL real.
+POST /currencies ya contaba con la restricción al rol administrador en la entrega anterior. Para este taller mantuve authMiddleware y roleMiddleware(["admin"]) y agregué su comprobación a las pruebas.
 
-Repositorio para presentar en Teams
-https://github.com/altrogumon/gestor-gastos-api
+El comportamiento esperado es el siguiente.
 
-La rama main contiene este taller. La rama proyecto-final-anterior conserva el proyecto previo al taller y parte-1 conserva el avance inicial.
+- Sin token, la API responde con 401.
+- Con una cuenta de rol user, responde con 403.
+- Con una cuenta de rol admin y datos válidos, permite registrar o actualizar el tipo de cambio y responde con 201.
+
+Para preparar una cuenta administradora en la base de desarrollo, el rol se cambia desde MongoDB siguiendo el ejemplo del README. Después es necesario volver a iniciar sesión para obtener un token con el rol actualizado.
+
+## Comprobación y entrega
+
+El proyecto incluye cinco pruebas automatizadas que se ejecutan con npm test. Comprueban la compatibilidad con transacciones anteriores, las operaciones de billeteras, los permisos, las actualizaciones parciales y el acceso público. Las cinco pruebas pasaron utilizando repositorios simulados.
+
+Queda pendiente comprobar la creación de tablas, la actualización de la base anterior y el guardado con MySQL real.
+
+Comparto el código y los cambios de este taller en mi repositorio.
+
+[Repositorio del proyecto](https://github.com/altrogumon/gestor-gastos-api)
+
+La rama main contiene este taller, proyecto-final-anterior conserva la entrega anterior y parte-1 contiene el avance inicial.
